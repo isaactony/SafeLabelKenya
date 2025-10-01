@@ -1,0 +1,47 @@
+# Maven/Java
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE/Editor
+.idea/
+*.iml
+*.iws
+.project
+.classpath
+.settings/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs / runtime
+logs/
+*.log
+*.out
+hs_err_pid*
+
+# Exports / large artifacts
+exports/
+label.pdf
+barcode.png
+*.pdf
+*.png
+
+# Environment / credentials
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.jks
+*.p12
+*.keystore
+
+# Spring configs that may contain secrets
+src/main/resources/application.yml
+src/main/resources/application-*.yml
+!src/main/resources/application-dev.yml
+!src/main/resources/application-example.yml
+
+

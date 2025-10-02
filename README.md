@@ -15,6 +15,13 @@ SafeLabel helps food and beverage companies check and maintain label compliance 
 - Exports for production (PDF) and barcodes (PNG)
 - Designed for periodic regulation updates (admin tooling to follow)
 
+### Features
+- Product management: ingredients, nutrition facts, claims, jurisdictions (Kenya/EAC), GMO/import flags
+- Compliance engine (Kenya/EAC initial): mandatory fields, ingredient order, allergen declaration, FoP warning need (illustrative), GMO declaration; run + history with issues, severities, score
+- Labels: create/get versions, status/approval fields
+- Exports: PDF label export (product summary, panels, ingredients, nutrition), Barcode PNG (CODE-128)
+- AI assistance (OpenAI): Assistant Q&A, Text generator, Regulation parser, Jurisdiction comparison, Claim explanation, Vision label assessment (image upload)
+
 ### Tech stack
 - Java 17, Spring Boot 3 (Web, Security, Data JPA, Validation)
 - H2 (dev) and PostgreSQL (prod)
@@ -93,9 +100,67 @@ curl -fS http://localhost:8081/api/export/barcode/KE123456789 -o barcode.png
 - Labels: `POST /api/labels`, `GET /api/labels/{id}`
 - Export: `GET /api/export/label/pdf/{labelId}`, `GET /api/export/barcode/{contents}`
 
+### AI endpoints
+- Assistant Q&A: `POST /api/ai/assistant/qa`
+- Text generator: `POST /api/ai/generator/text`
+- Regulation parser: `POST /api/ai/regulation/parse`
+- Jurisdiction comparison: `POST /api/ai/compare/jurisdictions`
+- Claim explanation: `POST /api/ai/claims/explain`
+- Vision label assessment (image upload): `POST /api/ai/vision/label-assess` (multipart/form-data)
+
 ## Notes on regulations and rule engine
 - Current rules implement Kenya/EAC concepts based on public drafts/guides and are illustrative placeholders.
 - You can extend the rule set or attach a regulation admin module to manage rule data and versions.
+
+## AI usage (OpenAI)
+
+Set your key in the same shell where you start the app:
+```bash
+export OPENAI_API_KEY='sk-...'
+mvn -Dspring-boot.run.profiles=dev spring-boot:run
+```
+
+Example calls (require a JWT token in `$TOKEN`):
+
+Assistant Q&A
+```bash
+curl -s -X POST http://localhost:8081/api/ai/assistant/qa \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"question":"Do I need a front-of-pack warning for 12g sugar/100g?","context":"Kenya DEAS 1247:2024","model":"gpt-4"}' \
+  | jq -r '.data'
+```
+
+Text generator
+```bash
+curl -s -X POST http://localhost:8081/api/ai/generator/text \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"instruction":"Generate storage instructions for pasteurized milk for Kenya","model":"gpt-4"}' \
+  | jq -r '.data'
+```
+
+Regulation parser
+```bash
+curl -s -X POST http://localhost:8081/api/ai/regulation/parse \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"text":"Allergens must be declared. Ingredients listed in descending order.","model":"gpt-4"}' \
+  | jq -r '.data'
+```
+
+Vision label assessment (image upload)
+```bash
+MODEL=gpt-4o-mini  # or gpt-4o if your key has access
+curl -s -X POST http://localhost:8081/api/ai/vision/label-assess \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@/absolute/path/to/label.png;type=image/png" \
+  -F "context=This is a label for white bread. Identify missing elements per Kenya standards." \
+  -F "model=$MODEL" | jq -r '.data'
+```
+
+Troubleshooting
+- 401: token expired or H2 reset → re-register/login to refresh `$TOKEN`.
+- 502 with OpenAI error in `.data`: quota issues or unsupported model → add billing or pick a model listed by `GET /v1/models` (e.g., `gpt-4o`, `gpt-4o-mini`).
+- Deprecated model (e.g., `gpt-4-vision-preview`): switch to `gpt-4o` / `gpt-4o-mini`.
+- No response/timeout: try `gpt-4o-mini`, ensure key is set in the server shell, and retry.
 
 ## Security & data
 - JWT authentication (set strong `jwt.secret` in non-dev environments)
